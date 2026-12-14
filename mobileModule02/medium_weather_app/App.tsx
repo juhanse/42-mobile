@@ -1,92 +1,78 @@
-import React, { ComponentRef, useCallback, useEffect, useRef, useState } from "react";
+import { ComponentRef, useCallback, useEffect, useRef, useState } from "react";
 import {
 	ActivityIndicator,
 	NativeScrollEvent,
 	NativeSyntheticEvent,
 	ScrollView,
-	StatusBar,
 	StyleSheet,
 	Text,
 	useWindowDimensions,
-	View
+	View,
 } from "react-native";
 import * as Location from "expo-location";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { BottomBar } from "./src/components/BottomBar";
 import { CurrentlyTab } from "./src/components/CurrentlyTab";
 import { TodayTab } from "./src/components/TodayTab";
 import { TopBar } from "./src/components/TopBar";
 import { WeeklyTab } from "./src/components/WeeklyTab";
-import { WEATHER_TABS } from "./src/types/weather";
 import {
 	fetchWeatherReport,
 	resolveCoordinatesLocation,
 	searchCities,
 	WeatherServiceError,
 } from "./src/services/openMeteoApi";
-import { CityLocation, WeatherReport } from "./src/types/weather";
+import { CityLocation, WEATHER_TABS, WeatherReport } from "./src/types/weather";
 
-export default function App(): React.JSX.Element {
+const NETWORK_ERROR_MSG = "The service connection is lost, please check your internet connection or try again later";
+const GEO_ERROR_MSG = "Geolocation is not available, please enable it in your App settings";
+const NOT_FOUND_ERROR_MSG = "Could not find any result for the supplied address or coordinates.";
+
+export default function App() {
 	const { width } = useWindowDimensions();
 	const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
 
 	const [activeIndex, setActiveIndex] = useState<number>(0);
 	const [searchQuery, setSearchQuery] = useState<string>("");
 	const [suggestions, setSuggestions] = useState<CityLocation[]>([]);
-	const [showSuggestions, setShowSuggestions] = useState<boolean>(false);
 	const [weatherReport, setWeatherReport] = useState<WeatherReport | null>(null);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 	const [isLoading, setIsLoading] = useState<boolean>(false);
 
-	const loadWeatherForCity = useCallback(async (city: CityLocation): Promise<void> => {
-		setIsLoading(true);
-		setErrorMessage(null);
-		setShowSuggestions(false);
-		try {
-			const report = await fetchWeatherReport(city);
-			setWeatherReport(report);
-		} catch (error) {
-			setWeatherReport(null);
-			if (error instanceof WeatherServiceError) {
-				setErrorMessage(error.message);
-			} else {
-				setErrorMessage("The service connection is lost, please check your internet connection or try again later");
+	const runWeatherTask = useCallback(
+		async (task: () => Promise<WeatherReport>, fallbackError: string): Promise<void> => {
+			setSuggestions([]);
+			setIsLoading(true);
+			setErrorMessage(null);
+			try {
+				const report = await task();
+				setWeatherReport(report);
+			} catch (error) {
+				setWeatherReport(null);
+				setErrorMessage(
+					error instanceof WeatherServiceError ? error.message : fallbackError
+				);
+			} finally {
+				setIsLoading(false);
 			}
-		} finally {
-			setIsLoading(false);
-		}
-	}, []);
+		},
+		[]
+	);
 
-	const handleGeolocation = useCallback(async (): Promise<void> => {
-		setShowSuggestions(false);
-		setIsLoading(true);
-		setErrorMessage(null);
-
-		try {
+	const handleGeolocation = useCallback((): Promise<void> => {
+		return runWeatherTask(async () => {
 			const { status } = await Location.requestForegroundPermissionsAsync();
 			if (status !== "granted") {
-				setWeatherReport(null);
-				setErrorMessage("Geolocation is not available, please enable it in your App settings");
-				return;
+				throw new WeatherServiceError("not_found", GEO_ERROR_MSG);
 			}
-
-			const position = await Location.getCurrentPositionAsync({});
-			const resolvedLocation = await resolveCoordinatesLocation(
-				position.coords.latitude,
-				position.coords.longitude
+			const { coords } = await Location.getCurrentPositionAsync({});
+			const location = await resolveCoordinatesLocation(
+				coords.latitude,
+				coords.longitude
 			);
-			const report = await fetchWeatherReport(resolvedLocation);
-			setWeatherReport(report);
-		} catch (error) {
-			setWeatherReport(null);
-			if (error instanceof WeatherServiceError) {
-				setErrorMessage(error.message);
-			} else {
-				setErrorMessage("Geolocation is not available, please enable it in your App settings");
-			}
-		} finally {
-			setIsLoading(false);
-		}
-	}, []);
+			return fetchWeatherReport(location);
+		}, GEO_ERROR_MSG);
+	}, [runWeatherTask]);
 
 	useEffect(() => {
 		void handleGeolocation();
@@ -96,7 +82,6 @@ export default function App(): React.JSX.Element {
 		const trimmed = searchQuery.trim();
 		if (trimmed.length === 0) {
 			setSuggestions([]);
-			setShowSuggestions(false);
 			return;
 		}
 
@@ -107,12 +92,10 @@ export default function App(): React.JSX.Element {
 					const matches = await searchCities(trimmed);
 					if (!cancelled) {
 						setSuggestions(matches);
-						setShowSuggestions(matches.length > 0);
 					}
 				} catch (error) {
 					if (!cancelled) {
 						setSuggestions([]);
-						setShowSuggestions(false);
 						if (error instanceof WeatherServiceError && error.kind === "network") {
 							setWeatherReport(null);
 							setErrorMessage(error.message);
@@ -136,47 +119,23 @@ export default function App(): React.JSX.Element {
 		});
 	}, [width, activeIndex]);
 
-	const handleSearchChange = (text: string): void => {
-		setSearchQuery(text);
-	};
-
 	const handleSelectSuggestion = (city: CityLocation): void => {
 		setSearchQuery(city.name);
-		setSuggestions([]);
-		setShowSuggestions(false);
-		void loadWeatherForCity(city);
+		void runWeatherTask(() => fetchWeatherReport(city), NETWORK_ERROR_MSG);
 	};
 
-	const handleSearchSubmit = async (): Promise<void> => {
+	const handleSearchSubmit = (): void => {
 		const trimmed = searchQuery.trim();
 		if (trimmed.length === 0) {
 			return;
 		}
-
-		setShowSuggestions(false);
-		setIsLoading(true);
-		setErrorMessage(null);
-
-		try {
-			const matches = await searchCities(trimmed);
-			const bestMatch = matches[0];
+		void runWeatherTask(async () => {
+			const [bestMatch] = await searchCities(trimmed);
 			if (!bestMatch) {
-				setWeatherReport(null);
-				setErrorMessage("Could not find any result for the supplied address or coordinates.");
-				return;
+				throw new WeatherServiceError("not_found", NOT_FOUND_ERROR_MSG);
 			}
-			const report = await fetchWeatherReport(bestMatch);
-			setWeatherReport(report);
-		} catch (error) {
-			setWeatherReport(null);
-			if (error instanceof WeatherServiceError) {
-				setErrorMessage(error.message);
-			} else {
-				setErrorMessage("The service connection is lost, please check your internet connection or try again later");
-			}
-		} finally {
-			setIsLoading(false);
-		}
+			return fetchWeatherReport(bestMatch);
+		}, NETWORK_ERROR_MSG);
 	};
 
 	const handleSelectTab = (index: number): void => {
@@ -194,61 +153,61 @@ export default function App(): React.JSX.Element {
 			return;
 		}
 		const rawIndex = Math.round(event.nativeEvent.contentOffset.x / pageWidth);
-		const boundedIndex = Math.max(0, Math.min(WEATHER_TABS.length - 1, rawIndex));
-		setActiveIndex(boundedIndex);
+		setActiveIndex(Math.max(0, Math.min(WEATHER_TABS.length - 1, rawIndex)));
 	};
 
 	return (
-		<View style={styles.container}>
-			<StatusBar barStyle="light-content" />
-			<TopBar
-				searchQuery={searchQuery}
-				suggestions={suggestions}
-				showSuggestions={showSuggestions}
-				onSearchChange={handleSearchChange}
-				onSearchSubmit={() => {
-				void handleSearchSubmit();
-				}}
-				onSelectSuggestion={handleSelectSuggestion}
-				onGeolocationPress={() => {
-				void handleGeolocation();
-				}}
-			/>
+		<SafeAreaProvider>
+			<SafeAreaView style={styles.container} edges={["top"]}>
+				<TopBar
+					searchQuery={searchQuery}
+					suggestions={suggestions}
+					showSuggestions={suggestions.length > 0}
+					onSearchChange={setSearchQuery}
+					onSearchSubmit={() => {
+						void handleSearchSubmit();
+					}}
+					onSelectSuggestion={handleSelectSuggestion}
+					onGeolocationPress={() => {
+						void handleGeolocation();
+					}}
+				/>
 
-			<ScrollView
-				ref={scrollRef}
-				horizontal
-				pagingEnabled
-				showsHorizontalScrollIndicator={false}
-				onMomentumScrollEnd={handleMomentumScrollEnd}
-				style={styles.pager}
-			>
-				{WEATHER_TABS.map((tab) => (
-				<View key={tab.label} style={[styles.page, { width }]}>
-					{isLoading ? (
-					<ActivityIndicator size="large" color="#ffffff" />
-					) : errorMessage !== null ? (
-					<Text style={styles.errorText}>{errorMessage}</Text>
-					) : weatherReport !== null ? (
-					tab.label === "Currently" ? (
-						<CurrentlyTab report={weatherReport} />
-					) : tab.label === "Today" ? (
-						<TodayTab report={weatherReport} />
-					) : (
-						<WeeklyTab report={weatherReport} />
-					)
-					) : (
-					<Text style={styles.placeholderText}>{tab.label}</Text>
-					)}
-				</View>
-				))}
-			</ScrollView>
+				<ScrollView
+					ref={scrollRef}
+					horizontal
+					pagingEnabled
+					showsHorizontalScrollIndicator={false}
+					onMomentumScrollEnd={handleMomentumScrollEnd}
+					style={styles.pager}
+				>
+					{WEATHER_TABS.map((tab) => (
+						<View key={tab.label} style={[styles.page, { width }]}>
+							{isLoading ? (
+								<ActivityIndicator size="large" color="#ffffff" />
+							) : errorMessage !== null ? (
+								<Text style={styles.errorText}>{errorMessage}</Text>
+							) : weatherReport !== null ? (
+								tab.label === "Currently" ? (
+									<CurrentlyTab report={weatherReport} />
+								) : tab.label === "Today" ? (
+									<TodayTab report={weatherReport} />
+								) : (
+									<WeeklyTab report={weatherReport} />
+								)
+							) : (
+								<Text style={styles.placeholderText}>{tab.label}</Text>
+							)}
+						</View>
+					))}
+				</ScrollView>
 
-			<BottomBar
-				activeIndex={activeIndex}
-				onSelectTab={handleSelectTab}
-			/>
-		</View>
+				<BottomBar
+					activeIndex={activeIndex}
+					onSelectTab={handleSelectTab}
+				/>
+			</SafeAreaView>
+		</SafeAreaProvider>
 	);
 }
 
@@ -264,14 +223,10 @@ const styles = StyleSheet.create({
 		flex: 1,
 	},
 	errorText: {
-		flex: 1,
 		textAlign: "center",
-		textAlignVertical: "center",
 		color: "#ef5350",
 		fontSize: 16,
 		paddingHorizontal: 24,
-		marginTop: "auto",
-		marginBottom: "auto",
 	},
 	placeholderText: {
 		color: "#ffffff",

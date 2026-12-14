@@ -23,21 +23,21 @@ export function WeeklyTab({ report }: WeeklyTabProps): React.JSX.Element {
 
 	return (
 		<FlatList
-		data={weekly}
-		keyExtractor={(item) => item.date}
-		renderItem={renderItem}
-		contentContainerStyle={styles.listContent}
-		ListHeaderComponent={
-			<View style={styles.header}>
-				<Text style={styles.cityText}>{location.name}</Text>
-				{location.region.length > 0 && (
-					<Text style={styles.subLocationText}>{location.region}</Text>
-				)}
-				{location.country.length > 0 && (
-					<Text style={styles.subLocationText}>{location.country}</Text>
-				)}
-			</View>
-		}
+			data={weekly}
+			keyExtractor={(item) => item.date}
+			renderItem={renderItem}
+			contentContainerStyle={styles.listContent}
+			ListHeaderComponent={
+				<View style={styles.header}>
+					<Text style={styles.cityText}>{location.name}</Text>
+					{location.region.length > 0 && (
+						<Text style={styles.subLocationText}>{location.region}</Text>
+					)}
+					{location.country.length > 0 && (
+						<Text style={styles.subLocationText}>{location.country}</Text>
+					)}
+				</View>
+			}
 		/>
 	);
 }

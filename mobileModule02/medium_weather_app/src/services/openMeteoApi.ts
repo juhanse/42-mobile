@@ -76,7 +76,7 @@ export async function searchCities(query: string): Promise<CityLocation[]> {
 	const results = data.results ?? [];
 
 	return results
-		.filter((item): item is Required<Pick<GeocodingResultDto, "name" | "latitude" | "longitude">> &	GeocodingResultDto =>
+		.filter((item): item is Required<Pick<GeocodingResultDto, "name" | "latitude" | "longitude">> & GeocodingResultDto =>
 			typeof item.name === "string" &&
 			typeof item.latitude === "number" &&
 			typeof item.longitude === "number"
@@ -97,10 +97,10 @@ export async function resolveCoordinatesLocation(latitude: number, longitude: nu
 		if (first) {
 			return {
 				name:
-				first.city ??
-				first.subregion ??
-				first.district ??
-				`${latitude.toFixed(4)} ${longitude.toFixed(4)}`,
+					first.city ??
+					first.subregion ??
+					first.district ??
+					`${latitude.toFixed(4)} ${longitude.toFixed(4)}`,
 				region: first.region ?? "",
 				country: first.country ?? "",
 				latitude,
