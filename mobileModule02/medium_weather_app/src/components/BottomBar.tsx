@@ -1,10 +1,10 @@
 import React from "react";
 import {
-	Pressable,
-	StyleSheet,
-	Text,
-	useWindowDimensions,
-	View,
+Pressable,
+StyleSheet,
+Text,
+useWindowDimensions,
+View,
 } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { WEATHER_TABS } from "../types/weather";
@@ -24,40 +24,40 @@ export function BottomBar({
 
 	return (
 		<View style={[styles.container, isLandscape && styles.containerLandscape]}>
-			{WEATHER_TABS.map((tab, index) => {
-				const isActive = index === activeIndex;
-				const iconSize = isLandscape || isCompact ? 18 : 22;
-				const labelSize = isLandscape || isCompact ? 11 : 13;
+		{WEATHER_TABS.map((tab, index) => {
+			const isActive = index === activeIndex;
+			const iconSize = isLandscape || isCompact ? 18 : 22;
+			const labelSize = isLandscape || isCompact ? 11 : 13;
 
-				return (
-					<Pressable
-						key={tab.label}
-						onPress={() => onSelectTab(index)}
-						style={({ pressed }) => [
-							styles.tabButton,
-							pressed && styles.tabButtonPressed,
-						]}
-						accessibilityRole="tab"
-						accessibilityState={{ selected: isActive }}
-					>
-						<Ionicons
-							name={tab.icon}
-							size={iconSize}
-							color={isActive ? "#ffffff" : "#90a4ae"}
-						/>
-						<Text
-							numberOfLines={1}
-							style={[
-								styles.label,
-								{ fontSize: labelSize },
-								isActive ? styles.activeLabel : styles.inactiveLabel,
-							]}
-						>
-							{tab.label}
-						</Text>
-					</Pressable>
-				);
-			})}
+			return (
+			<Pressable
+				key={tab.label}
+				onPress={() => onSelectTab(index)}
+				style={({ pressed }) => [
+				styles.tabButton,
+				pressed && styles.tabButtonPressed,
+				]}
+				accessibilityRole="tab"
+				accessibilityState={{ selected: isActive }}
+			>
+				<Ionicons
+				name={tab.icon}
+				size={iconSize}
+				color={isActive ? "#ffffff" : "#90a4ae"}
+				/>
+				<Text
+				numberOfLines={1}
+				style={[
+					styles.label,
+					{ fontSize: labelSize },
+					isActive ? styles.activeLabel : styles.inactiveLabel,
+				]}
+				>
+				{tab.label}
+				</Text>
+			</Pressable>
+			);
+		})}
 		</View>
 	);
 }
