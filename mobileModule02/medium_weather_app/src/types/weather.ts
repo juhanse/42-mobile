@@ -1,6 +1,10 @@
 import { ComponentProps } from "react";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 
+export const NETWORK_ERROR_MSG = "The service connection is lost, please check your internet connection or try again later";
+export const GEO_ERROR_MSG = "Geolocation is not available, please enable it in your App settings";
+export const NOT_FOUND_ERROR_MSG = "Could not find any result for the supplied address or coordinates.";
+
 export type TabLabel = "Currently" | "Today" | "Weekly";
 
 export type TabIconName = ComponentProps<typeof Ionicons>["name"];
