@@ -55,37 +55,48 @@ export const WEATHER_TABS: readonly WeatherTab[] = [
 	{ label: "Weekly", icon: "calendar-outline" },
 ];
 
-const WEATHER_CODE_LABELS: Readonly<Record<number, string>> = {
-	0: "Clear sky",
-	1: "Mainly clear",
-	2: "Partly cloudy",
-	3: "Overcast",
-	45: "Fog",
-	48: "Depositing rime fog",
-	51: "Light drizzle",
-	53: "Moderate drizzle",
-	55: "Dense drizzle",
-	56: "Light freezing drizzle",
-	57: "Dense freezing drizzle",
-	61: "Slight rain",
-	63: "Moderate rain",
-	65: "Heavy rain",
-	66: "Light freezing rain",
-	67: "Heavy freezing rain",
-	71: "Slight snow fall",
-	73: "Moderate snow fall",
-	75: "Heavy snow fall",
-	77: "Snow grains",
-	80: "Slight rain showers",
-	81: "Moderate rain showers",
-	82: "Violent rain showers",
-	85: "Slight snow showers",
-	86: "Heavy snow showers",
-	95: "Thunderstorm",
-	96: "Thunderstorm with slight hail",
-	99: "Thunderstorm with heavy hail",
+export type WeatherIconName = ComponentProps<typeof Ionicons>["name"];
+
+interface WeatherVisualInfo {
+	label: string;
+	icon: WeatherIconName;
+}
+
+const WEATHER_CODE_MAP: Readonly<Record<number, WeatherVisualInfo>> = {
+	0: { label: "Clear sky", icon: "sunny" },
+	1: { label: "Mainly clear", icon: "partly-sunny" },
+	2: { label: "Partly cloudy", icon: "partly-sunny" },
+	3: { label: "Overcast", icon: "cloudy" },
+	45: { label: "Fog", icon: "cloud" },
+	48: { label: "Depositing rime fog", icon: "cloud" },
+	51: { label: "Light drizzle", icon: "rainy" },
+	53: { label: "Moderate drizzle", icon: "rainy" },
+	55: { label: "Dense drizzle", icon: "rainy" },
+	56: { label: "Light freezing drizzle", icon: "rainy" },
+	57: { label: "Dense freezing drizzle", icon: "rainy" },
+	61: { label: "Slight rain", icon: "rainy" },
+	63: { label: "Moderate rain", icon: "rainy" },
+	65: { label: "Heavy rain", icon: "rainy" },
+	66: { label: "Light freezing rain", icon: "rainy" },
+	67: { label: "Heavy freezing rain", icon: "rainy" },
+	71: { label: "Slight snow fall", icon: "snow" },
+	73: { label: "Moderate snow fall", icon: "snow" },
+	75: { label: "Heavy snow fall", icon: "snow" },
+	77: { label: "Snow grains", icon: "snow" },
+	80: { label: "Slight rain showers", icon: "rainy" },
+	81: { label: "Moderate rain showers", icon: "rainy" },
+	82: { label: "Violent rain showers", icon: "thunderstorm" },
+	85: { label: "Slight snow showers", icon: "snow" },
+	86: { label: "Heavy snow showers", icon: "snow" },
+	95: { label: "Thunderstorm", icon: "thunderstorm" },
+	96: { label: "Thunderstorm with slight hail", icon: "thunderstorm" },
+	99: { label: "Thunderstorm with heavy hail", icon: "thunderstorm" },
 };
 
 export function getWeatherDescription(code: number): string {
-	return WEATHER_CODE_LABELS[code] ?? "Unknown";
+	return WEATHER_CODE_MAP[code]?.label ?? "Unknown";
+}
+
+export function getWeatherIcon(code: number): WeatherIconName {
+	return WEATHER_CODE_MAP[code]?.icon ?? "cloudy";
 }
