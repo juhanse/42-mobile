@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "./src/context/AuthContext";
@@ -5,9 +6,11 @@ import { NotesProvider } from "./src/context/NotesContext";
 import { useAuth } from "./src/hooks/useAuth";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
+import { WelcomeScreen } from "./src/screens/WelcomeScreen";
 
 function AppContent() {
 	const { session, isInitializing } = useAuth();
+	const [showAuthScreen, setShowAuthScreen] = useState<boolean>(false);
 
 	if (isInitializing) {
 		return (
@@ -17,16 +20,19 @@ function AppContent() {
 		);
 	}
 
-	console.log(session)
-	if (!session) {
-		return <LoginScreen />;
+	if (session) {
+		return (
+			<NotesProvider>
+				<ProfileScreen />
+			</NotesProvider>
+		);
 	}
 
-	return (
-		<NotesProvider>
-			<ProfileScreen />
-		</NotesProvider>
-	);
+	if (showAuthScreen) {
+		return <LoginScreen onBack={() => setShowAuthScreen(false)} />;
+	}
+
+	return <WelcomeScreen onLoginPress={() => setShowAuthScreen(true)} />;
 }
 
 export default function App() {
