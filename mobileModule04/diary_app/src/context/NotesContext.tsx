@@ -27,9 +27,7 @@ interface NotesProviderProps {
 	children: ReactNode;
 }
 
-export function NotesProvider({
-	children,
-}: NotesProviderProps): React.JSX.Element {
+export function NotesProvider({ children }: NotesProviderProps) {
 	const { user } = useAuth();
 	const [notes, setNotes] = useState<DiaryNote[]>([]);
 	const [isLoading, setIsLoading] = useState<boolean>(false);

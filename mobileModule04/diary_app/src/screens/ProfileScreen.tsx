@@ -15,7 +15,7 @@ import { useAuth } from "../hooks/useAuth";
 import { useNotes } from "../hooks/useNotes";
 import { DiaryNote } from "../types/diary";
 
-export function ProfileScreen() {
+export function ProfileScreen(): React.JSX.Element {
 	const { user, signOut } = useAuth();
 	const {
 		notes,
@@ -53,12 +53,15 @@ export function ProfileScreen() {
 					onPress={() => {
 						void signOut();
 					}}
+					hitSlop={8}
+					accessibilityRole="button"
+					accessibilityLabel="Logout"
 					style={({ pressed }) => [
 						styles.logoutButton,
 						pressed && styles.buttonPressed,
 					]}
 				>
-					<Text style={styles.logoutText}>Logout</Text>
+					<Text style={styles.logoutIcon}>⏻</Text>
 				</Pressable>
 			</View>
 
@@ -153,14 +156,16 @@ const styles = StyleSheet.create({
 		fontSize: 13,
 	},
 	logoutButton: {
-		backgroundColor: "#2e7d32",
-		paddingVertical: 8,
-		paddingHorizontal: 14,
-		borderRadius: 8,
+		width: 40,
+		height: 40,
+		borderRadius: 20,
+		backgroundColor: "#ffebee",
+		justifyContent: "center",
+		alignItems: "center",
 	},
-	logoutText: {
-		color: "#ffffff",
-		fontSize: 13,
+	logoutIcon: {
+		color: "#c62828",
+		fontSize: 20,
 		fontWeight: "700",
 	},
 	sectionTitle: {

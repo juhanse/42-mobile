@@ -8,7 +8,11 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../hooks/useAuth";
 
-export function LoginScreen() {
+interface LoginScreenProps {
+	onBack: () => void;
+}
+
+export function LoginScreen({ onBack }: LoginScreenProps) {
 	const { isAuthenticating, authError, signInWithProvider } = useAuth();
 
 	return (
@@ -49,6 +53,10 @@ export function LoginScreen() {
 							<Text style={styles.githubButtonText}>
 								Continue with GitHub
 							</Text>
+						</Pressable>
+
+						<Pressable onPress={onBack} style={styles.backButton}>
+							<Text style={styles.backButtonText}>Back</Text>
 						</Pressable>
 					</View>
 				)}
@@ -112,6 +120,15 @@ const styles = StyleSheet.create({
 	githubButtonText: {
 		color: "#ffffff",
 		fontSize: 16,
+		fontWeight: "600",
+	},
+	backButton: {
+		paddingVertical: 10,
+		alignItems: "center",
+	},
+	backButtonText: {
+		color: "#607d8b",
+		fontSize: 14,
 		fontWeight: "600",
 	},
 	buttonPressed: {
