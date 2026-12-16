@@ -1,18 +1,24 @@
-import React from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
-import { getWeatherDescription } from "../types/weather";
-import { HourlyWeatherItem, WeatherReport } from "../types/weather";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { HourlyWeatherItem, WeatherReport, getWeatherDescription, getWeatherIcon } from "../types/weather";
+import { DailyTemperatureChart } from "./DailyTemperatureChart";
+import { LocationHeader } from "./LocationHeader";
 
 interface TodayTabProps {
 	report: WeatherReport;
 }
 
-export function TodayTab({ report }: TodayTabProps): React.JSX.Element {
+export function TodayTab({ report }: TodayTabProps) {
 	const { location, today } = report;
 
-	const renderItem = ({ item }: { item: HourlyWeatherItem }): React.JSX.Element => (
+	const renderItem = ({ item }: { item: HourlyWeatherItem }) => (
 		<View style={styles.row}>
 			<Text style={styles.cellTime}>{item.time}</Text>
+			<Ionicons
+				name={getWeatherIcon(item.weatherCode)}
+				size={20}
+				color="#ffca28"
+			/>
 			<Text style={styles.cellTemp}>{`${item.temperature}°C`}</Text>
 			<Text style={styles.cellDesc} numberOfLines={1}>
 				{getWeatherDescription(item.weatherCode)}
@@ -28,14 +34,9 @@ export function TodayTab({ report }: TodayTabProps): React.JSX.Element {
 			renderItem={renderItem}
 			contentContainerStyle={styles.listContent}
 			ListHeaderComponent={
-				<View style={styles.header}>
-					<Text style={styles.cityText}>{location.name}</Text>
-					{location.region.length > 0 && (
-						<Text style={styles.subLocationText}>{location.region}</Text>
-					)}
-					{location.country.length > 0 && (
-						<Text style={styles.subLocationText}>{location.country}</Text>
-					)}
+				<View>
+					<LocationHeader location={location} />
+					<DailyTemperatureChart hourly={today} />
 				</View>
 			}
 		/>
@@ -47,50 +48,37 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 14,
 		paddingVertical: 16,
 	},
-	header: {
-		alignItems: "center",
-		marginBottom: 14,
-		gap: 2,
-	},
-	cityText: {
-		color: "#ffffff",
-		fontSize: 22,
-		fontWeight: "700",
-		textAlign: "center",
-	},
-	subLocationText: {
-		color: "#cfd8dc",
-		fontSize: 16,
-		textAlign: "center",
-	},
 	row: {
 		flexDirection: "row",
 		alignItems: "center",
-		paddingVertical: 7,
-		borderBottomWidth: StyleSheet.hairlineWidth,
-		borderBottomColor: "#37474f",
+		backgroundColor: "rgba(38, 50, 56, 0.65)",
+		borderRadius: 10,
+		paddingHorizontal: 12,
+		paddingVertical: 10,
+		marginBottom: 8,
 		gap: 8,
 	},
 	cellTime: {
-		width: 52,
+		width: 46,
 		color: "#ffffff",
-		fontSize: 14,
+		fontSize: 13,
+		fontWeight: "600",
 	},
 	cellTemp: {
-		width: 64,
-		color: "#eceff1",
+		width: 58,
+		color: "#ffca28",
 		fontSize: 14,
-		fontWeight: "600",
+		fontWeight: "700",
 	},
 	cellDesc: {
 		flex: 1,
-		color: "#cfd8dc",
-		fontSize: 14,
+		color: "#eceff1",
+		fontSize: 13,
 	},
 	cellWind: {
-		width: 78,
+		width: 72,
 		color: "#b0bec5",
-		fontSize: 14,
+		fontSize: 12,
 		textAlign: "right",
 	},
 });

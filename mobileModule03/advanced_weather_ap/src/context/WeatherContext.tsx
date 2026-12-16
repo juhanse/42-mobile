@@ -39,7 +39,7 @@ interface WeatherProviderProps {
 	children: ReactNode;
 }
 
-export function WeatherProvider({ children }: WeatherProviderProps): React.JSX.Element {
+export function WeatherProvider({ children }: WeatherProviderProps) {
 	const [searchQuery, setSearchQuery] = useState<string>("");
 	const [suggestions, setSuggestions] = useState<CityLocation[]>([]);
 	const [weatherReport, setWeatherReport] = useState<WeatherReport | null>(null);

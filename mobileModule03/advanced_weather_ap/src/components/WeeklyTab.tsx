@@ -1,20 +1,36 @@
-import React from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
-import { getWeatherDescription } from "../types/weather";
-import { DailyWeatherItem, WeatherReport } from "../types/weather";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { DailyWeatherItem, WeatherReport, getWeatherDescription, getWeatherIcon } from "../types/weather";
+import { LocationHeader } from "./LocationHeader";
+import { WeeklyTemperatureChart } from "./WeeklyTemperatureChart";
 
 interface WeeklyTabProps {
 	report: WeatherReport;
 }
 
-export function WeeklyTab({ report }: WeeklyTabProps): React.JSX.Element {
+function formatDayName(dateStr: string): string {
+	const parsed = new Date(`${dateStr}T00:00:00`);
+	if (Number.isNaN(parsed.getTime())) {
+		return dateStr;
+	}
+	return parsed.toLocaleDateString("en-US", { weekday: "long" });
+}
+
+export function WeeklyTab({ report }: WeeklyTabProps) {
 	const { location, weekly } = report;
 
-	const renderItem = ({ item }: { item: DailyWeatherItem }): React.JSX.Element => (
+	const renderItem = ({ item }: { item: DailyWeatherItem }) => (
 		<View style={styles.row}>
-			<Text style={styles.cellDate}>{item.date}</Text>
-			<Text style={styles.cellTemp}>{`${item.minTemp}°C`}</Text>
-			<Text style={styles.cellTemp}>{`${item.maxTemp}°C`}</Text>
+			<Text style={styles.cellDay} numberOfLines={1}>
+				{formatDayName(item.date)}
+			</Text>
+			<Ionicons
+				name={getWeatherIcon(item.weatherCode)}
+				size={20}
+				color="#ffca28"
+			/>
+			<Text style={styles.cellMin}>{`${item.minTemp}°C`}</Text>
+			<Text style={styles.cellMax}>{`${item.maxTemp}°C`}</Text>
 			<Text style={styles.cellDesc} numberOfLines={1}>
 				{getWeatherDescription(item.weatherCode)}
 			</Text>
@@ -28,14 +44,9 @@ export function WeeklyTab({ report }: WeeklyTabProps): React.JSX.Element {
 			renderItem={renderItem}
 			contentContainerStyle={styles.listContent}
 			ListHeaderComponent={
-				<View style={styles.header}>
-					<Text style={styles.cityText}>{location.name}</Text>
-					{location.region.length > 0 && (
-						<Text style={styles.subLocationText}>{location.region}</Text>
-					)}
-					{location.country.length > 0 && (
-						<Text style={styles.subLocationText}>{location.country}</Text>
-					)}
+				<View>
+					<LocationHeader location={location} />
+					<WeeklyTemperatureChart weekly={weekly} />
 				</View>
 			}
 		/>
@@ -47,44 +58,37 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 14,
 		paddingVertical: 16,
 	},
-	header: {
-		alignItems: "center",
-		marginBottom: 14,
-		gap: 2,
-	},
-	cityText: {
-		color: "#ffffff",
-		fontSize: 22,
-		fontWeight: "700",
-		textAlign: "center",
-	},
-	subLocationText: {
-		color: "#cfd8dc",
-		fontSize: 16,
-		textAlign: "center",
-	},
 	row: {
 		flexDirection: "row",
 		alignItems: "center",
-		paddingVertical: 8,
-		borderBottomWidth: StyleSheet.hairlineWidth,
-		borderBottomColor: "#37474f",
+		backgroundColor: "rgba(38, 50, 56, 0.65)",
+		borderRadius: 10,
+		paddingHorizontal: 12,
+		paddingVertical: 11,
+		marginBottom: 8,
 		gap: 8,
 	},
-	cellDate: {
-		width: 92,
+	cellDay: {
+		width: 86,
 		color: "#ffffff",
-		fontSize: 14,
-	},
-	cellTemp: {
-		width: 58,
-		color: "#eceff1",
-		fontSize: 14,
+		fontSize: 13,
 		fontWeight: "600",
+	},
+	cellMin: {
+		width: 52,
+		color: "#4fc3f7",
+		fontSize: 13,
+		fontWeight: "700",
+	},
+	cellMax: {
+		width: 52,
+		color: "#ff7043",
+		fontSize: 13,
+		fontWeight: "700",
 	},
 	cellDesc: {
 		flex: 1,
-		color: "#cfd8dc",
-		fontSize: 14,
+		color: "#eceff1",
+		fontSize: 13,
 	},
 });

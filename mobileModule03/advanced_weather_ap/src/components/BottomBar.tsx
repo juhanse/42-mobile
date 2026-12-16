@@ -14,10 +14,7 @@ interface BottomBarProps {
 	onSelectTab: (index: number) => void;
 }
 
-export function BottomBar({
-	activeIndex,
-	onSelectTab,
-}: BottomBarProps): React.JSX.Element {
+export function BottomBar({ activeIndex, onSelectTab }: BottomBarProps) {
 	const { width, height } = useWindowDimensions();
 	const isLandscape = width > height;
 	const isCompact = width < 360;

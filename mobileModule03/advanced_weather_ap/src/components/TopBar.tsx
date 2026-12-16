@@ -29,7 +29,7 @@ export function TopBar({
 	onSearchSubmit,
 	onSelectSuggestion,
 	onGeolocationPress,
-}: TopBarProps): React.JSX.Element {
+}: TopBarProps) {
 	const { width } = useWindowDimensions();
 	const isCompact = width < 360;
 
