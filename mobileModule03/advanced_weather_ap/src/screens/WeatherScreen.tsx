@@ -10,6 +10,7 @@ import {
 	View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Background } from "../components/Background";
 import { BottomBar } from "../components/BottomBar";
 import { CurrentlyTab } from "../components/CurrentlyTab";
 import { TodayTab } from "../components/TodayTab";
@@ -17,9 +18,8 @@ import { TopBar } from "../components/TopBar";
 import { WeeklyTab } from "../components/WeeklyTab";
 import { useWeather } from "../context/WeatherContext";
 import { TabLabel, WEATHER_TABS } from "../types/weather";
-import { Background } from "../components/Background";
 
-export function WeatherScreen(): React.JSX.Element {
+export function WeatherScreen() {
 	const { width } = useWindowDimensions();
 	const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
 	const [activeIndex, setActiveIndex] = useState<number>(0);
@@ -62,15 +62,27 @@ export function WeatherScreen(): React.JSX.Element {
 		setActiveIndex(Math.max(0, Math.min(WEATHER_TABS.length - 1, rawIndex)));
 	};
 
-	const renderTabContent = (tabLabel: TabLabel): React.JSX.Element => {
+	const renderTabContent = (tabLabel: TabLabel) => {
 		if (isLoading) {
-			return <ActivityIndicator size="large" color="#ffffff" />;
+			return (
+				<View style={styles.centered}>
+					<ActivityIndicator size="large" color="#ffffff" />
+				</View>
+			);
 		}
 		if (errorMessage !== null) {
-			return <Text style={styles.errorText}>{errorMessage}</Text>;
+			return (
+				<View style={styles.centered}>
+					<Text style={styles.errorText}>{errorMessage}</Text>
+				</View>
+			);
 		}
 		if (weatherReport === null) {
-			return <Text style={styles.placeholderText}>{tabLabel}</Text>;
+			return (
+				<View style={styles.centered}>
+					<Text style={styles.placeholderText}>{tabLabel}</Text>
+				</View>
+			);
 		}
 		if (tabLabel === "Currently") {
 			return <CurrentlyTab report={weatherReport} />;
@@ -127,6 +139,11 @@ const styles = StyleSheet.create({
 	},
 	page: {
 		flex: 1,
+	},
+	centered: {
+		flex: 1,
+		justifyContent: "center",
+		alignItems: "center",
 	},
 	errorText: {
 		textAlign: "center",
