@@ -25,14 +25,6 @@ export function AuthenticatedLayout() {
 				>
 					<Text
 						style={[
-							styles.tabIcon,
-							activeTab === "profile" && styles.tabTextActive,
-						]}
-					>
-						👤
-					</Text>
-					<Text
-						style={[
 							styles.tabLabel,
 							activeTab === "profile" && styles.tabTextActive,
 						]}
@@ -48,14 +40,6 @@ export function AuthenticatedLayout() {
 						activeTab === "agenda" && styles.tabButtonActive,
 					]}
 				>
-					<Text
-						style={[
-							styles.tabIcon,
-							activeTab === "agenda" && styles.tabTextActive,
-						]}
-					>
-						📅
-					</Text>
 					<Text
 						style={[
 							styles.tabLabel,
@@ -96,10 +80,6 @@ const styles = StyleSheet.create({
 	tabButtonActive: {
 		borderTopWidth: 3,
 		borderTopColor: "#43a047",
-	},
-	tabIcon: {
-		fontSize: 18,
-		color: "#78909c",
 	},
 	tabLabel: {
 		fontSize: 12,

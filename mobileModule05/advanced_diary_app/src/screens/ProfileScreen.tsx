@@ -7,6 +7,7 @@ import {
 	Text,
 	View,
 } from "react-native";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { CreateEntryModal } from "../components/CreateEntryModal";
 import { FeelingStatsCard } from "../components/FeelingStatsCard";
 import { NoteCard } from "../components/NoteCard";
@@ -63,7 +64,7 @@ export function ProfileScreen() {
 						pressed && styles.buttonPressed,
 					]}
 				>
-					<Text style={styles.logoutIcon}>⏻</Text>
+					<Ionicons name="log-out-outline" size={24} color="#ffffff" />
 				</Pressable>
 			</View>
 
@@ -147,6 +148,11 @@ const styles = StyleSheet.create({
 		paddingVertical: 14,
 		gap: 12,
 	},
+	logoutButton: {
+		padding: 8,
+		justifyContent: "center",
+		alignItems: "center",
+	},
 	userInfo: {
 		flex: 1,
 	},
@@ -158,14 +164,6 @@ const styles = StyleSheet.create({
 	userEmail: {
 		color: "#e8f5e9",
 		fontSize: 13,
-	},
-	logoutButton: {
-		width: 40,
-		height: 40,
-		borderRadius: 20,
-		backgroundColor: "#2e7d32",
-		justifyContent: "center",
-		alignItems: "center",
 	},
 	logoutIcon: {
 		color: "#ffffff",
