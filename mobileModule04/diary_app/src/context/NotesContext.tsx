@@ -28,115 +28,136 @@ interface NotesProviderProps {
 }
 
 export function NotesProvider({ children }: NotesProviderProps) {
-	const { user } = useAuth();
-	const [notes, setNotes] = useState<DiaryNote[]>([]);
-	const [isLoading, setIsLoading] = useState<boolean>(false);
-	const [isMutating, setIsMutating] = useState<boolean>(false);
-	const [notesError, setNotesError] = useState<string | null>(null);
+    const { user } = useAuth();
+    const [notes, setNotes] = useState<DiaryNote[]>([]);
+    const [isLoading, setIsLoading] = useState<boolean>(false);
+    const [isMutating, setIsMutating] = useState<boolean>(false);
+    const [notesError, setNotesError] = useState<string | null>(null);
 
-	const refreshNotes = useCallback(async (): Promise<void> => {
-		if (!user) {
-			setNotes([]);
-			return;
-		}
+    const refreshNotes = useCallback(async (): Promise<void> => {
+        if (!user) {
+            setNotes([]);
+            return;
+        }
 
-		setIsLoading(true);
-		setNotesError(null);
+        setIsLoading(true);
+        setNotesError(null);
 
-		const { data, error } = await supabase
-			.from("notes")
-			.select("id, user_id, usermail, date, title, icon, text")
-			.eq("user_id", user.id)
-			.order("date", { ascending: false });
+        try {
+            const { data, error } = await supabase
+                .from("notes")
+                .select("id, user_id, usermail, date, title, icon, text")
+                .eq("user_id", user.id)
+                .order("date", { ascending: false });
 
-		if (error) {
-			setNotesError(error.message);
-		} else {
-			setNotes((data as DiaryNote[]) ?? []);
-		}
+            if (error) {
+                throw new Error(error.message);
+            }
 
-		setIsLoading(false);
-	}, [user]);
+            setNotes((data as DiaryNote[]) ?? []);
+        } catch (err) {
+            setNotesError(
+                err instanceof Error ? err.message : "Failed to load entries"
+            );
+        } finally {
+            setIsLoading(false);
+        }
+    }, [user]);
 
-	useEffect(() => {
-		void refreshNotes();
-	}, [refreshNotes]);
+    useEffect(() => {
+        void refreshNotes();
+    }, [refreshNotes]);
 
-	const createNote = useCallback(
-		async (input: CreateNoteInput): Promise<boolean> => {
-			if (!user) {
-				return false;
-			}
+    const createNote = useCallback(
+        async (input: CreateNoteInput): Promise<boolean> => {
+            if (!user) {
+                return false;
+            }
 
-			setIsMutating(true);
-			setNotesError(null);
+            setIsMutating(true);
+            setNotesError(null);
 
-			const { data, error } = await supabase
-				.from("notes")
-				.insert({
-					user_id: user.id,
-					usermail: user.email ?? "",
-					date: new Date().toISOString(),
-					title: input.title.trim(),
-					icon: input.icon,
-					text: input.text.trim(),
-				})
-				.select("id, user_id, usermail, date, title, icon, text")
-				.single();
+            try {
+                const { data, error } = await supabase
+                    .from("notes")
+                    .insert({
+                        user_id: user.id,
+                        usermail: user.email ?? "",
+                        date: new Date().toISOString(),
+                        title: input.title.trim(),
+                        icon: input.icon,
+                        text: input.text.trim(),
+                    })
+                    .select("id, user_id, usermail, date, title, icon, text")
+                    .single();
 
-			setIsMutating(false);
+                if (error || !data) {
+                    throw new Error(error?.message ?? "Failed to create entry");
+                }
 
-			if (error || !data) {
-				setNotesError(error?.message ?? "Failed to create entry");
-				return false;
-			}
+                setNotes((prev) => [data as DiaryNote, ...prev]);
+                return true;
+            } catch (err) {
+                setNotesError(
+                    err instanceof Error
+                        ? err.message
+                        : "Failed to create entry"
+                );
+                return false;
+            } finally {
+                setIsMutating(false);
+            }
+        },
+        [user]
+    );
 
-			setNotes((prev) => [data as DiaryNote, ...prev]);
-			return true;
-		},
-		[user]
-	);
+    const deleteNote = useCallback(
+        async (id: string): Promise<void> => {
+            if (!user) {
+                return;
+            }
 
-	const deleteNote = useCallback(
-		async (id: string): Promise<void> => {
-			if (!user) {
-				return;
-			}
+            setIsMutating(true);
+            setNotesError(null);
 
-			setIsMutating(true);
-			setNotesError(null);
+            try {
+                const { error } = await supabase
+                    .from("notes")
+                    .delete()
+                    .eq("id", id)
+                    .eq("user_id", user.id);
 
-			const { error } = await supabase
-				.from("notes")
-				.delete()
-				.eq("id", id)
-				.eq("user_id", user.id);
+                if (error) {
+                    throw new Error(error.message);
+                }
 
-			setIsMutating(false);
+                setNotes((prev) => prev.filter((note) => note.id !== id));
+            } catch (err) {
+                setNotesError(
+                    err instanceof Error
+                        ? err.message
+                        : "Failed to delete entry"
+                );
+            } finally {
+                setIsMutating(false);
+            }
+        },
+        [user]
+    );
 
-			if (error) {
-				setNotesError(error.message);
-				return;
-			}
-
-			setNotes((prev) => prev.filter((note) => note.id !== id));
-		},
-		[user]
-	);
-
-	return (
-		<NotesContext.Provider
-			value={{
-				notes,
-				isLoading,
-				isMutating,
-				notesError,
-				refreshNotes,
-				createNote,
-				deleteNote,
-			}}
-		>
-			{children}
-		</NotesContext.Provider>
-	);
+    return (
+        <NotesContext.Provider
+            value={{
+                notes,
+                isLoading,
+                isMutating,
+                notesError,
+                refreshNotes,
+                createNote,
+                deleteNote,
+            }}
+        >
+            {children}
+        </NotesContext.Provider>
+    );
 }
