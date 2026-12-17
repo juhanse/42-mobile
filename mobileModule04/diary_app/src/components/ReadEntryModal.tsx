@@ -15,9 +15,7 @@ interface ReadEntryModalProps {
 }
 
 export function ReadEntryModal({ note, onClose,	onDelete }: ReadEntryModalProps) {
-	if (!note) {
-		return <Modal visible={false} transparent />;
-	}
+	if (!note) { return null }
 
 	const feeling = getFeelingOption(note.icon);
 	const formattedDate = new Date(note.date).toLocaleDateString("en-US", {
