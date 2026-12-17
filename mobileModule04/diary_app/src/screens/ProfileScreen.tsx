@@ -15,7 +15,7 @@ import { useAuth } from "../hooks/useAuth";
 import { useNotes } from "../hooks/useNotes";
 import { DiaryNote } from "../types/diary";
 
-export function ProfileScreen(): React.JSX.Element {
+export function ProfileScreen() {
 	const { user, signOut } = useAuth();
 	const {
 		notes,
