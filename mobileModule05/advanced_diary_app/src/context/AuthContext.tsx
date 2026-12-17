@@ -3,6 +3,7 @@ import {
     ReactNode,
     useCallback,
     useEffect,
+    useMemo,
     useState,
 } from "react";
 import { Platform } from "react-native";
@@ -34,14 +35,9 @@ interface AuthProviderProps {
 
 function extractParamsFromUrl(url: string): Record<string, string> {
     const params: Record<string, string> = {};
-    const [, afterQuestion = ""] = url.split("?");
-    const [queryPart, hashFromQuery = ""] = afterQuestion.split("#");
-    const [, hashFromRoot = ""] = afterQuestion ? ["", ""] : url.split("#");
-    const combined = [queryPart, hashFromQuery, hashFromRoot]
-        .filter(Boolean)
-        .join("&");
+    const queryAndHash = url.split(/[?#]/).slice(1).join("&");
 
-    for (const pair of combined.split("&")) {
+    for (const pair of queryAndHash.split("&")) {
         if (!pair) {
             continue;
         }
@@ -50,7 +46,36 @@ function extractParamsFromUrl(url: string): Record<string, string> {
             params[decodeURIComponent(rawKey)] = decodeURIComponent(rawValue);
         }
     }
+
     return params;
+}
+
+async function completeAuthFromUrl(url: string): Promise<void> {
+    const params = extractParamsFromUrl(url);
+
+    if (params.error_description || params.error) {
+        throw new Error(params.error_description ?? params.error);
+    }
+
+    if (params.code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(
+            params.code
+        );
+        if (error) {
+            throw new Error(error.message);
+        }
+        return;
+    }
+
+    if (params.access_token && params.refresh_token) {
+        const { error } = await supabase.auth.setSession({
+            access_token: params.access_token,
+            refresh_token: params.refresh_token,
+        });
+        if (error) {
+            throw new Error(error.message);
+        }
+    }
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
@@ -58,37 +83,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const [isInitializing, setIsInitializing] = useState<boolean>(true);
     const [isAuthenticating, setIsAuthenticating] = useState<boolean>(false);
     const [authError, setAuthError] = useState<string | null>(null);
-
-    const completeAuthFromUrl = useCallback(
-        async (url: string): Promise<void> => {
-            const params = extractParamsFromUrl(url);
-
-            if (params.error_description || params.error) {
-                throw new Error(params.error_description ?? params.error);
-            }
-
-            if (params.code) {
-                const { error } = await supabase.auth.exchangeCodeForSession(
-                    params.code
-                );
-                if (error) {
-                    throw new Error(error.message);
-                }
-                return;
-            }
-
-            if (params.access_token && params.refresh_token) {
-                const { error } = await supabase.auth.setSession({
-                    access_token: params.access_token,
-                    refresh_token: params.refresh_token,
-                });
-                if (error) {
-                    throw new Error(error.message);
-                }
-            }
-        },
-        []
-    );
 
     useEffect(() => {
         let active = true;
@@ -131,7 +125,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
             active = false;
             listener.subscription.unsubscribe();
         };
-    }, [completeAuthFromUrl]);
+    }, []);
 
     const signInWithProvider = useCallback(
         async (provider: OAuthProviderType): Promise<void> => {
@@ -139,16 +133,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
             setAuthError(null);
 
             try {
-                const redirectTo =
-                    Platform.OS === "web" && typeof window !== "undefined"
-                        ? window.location.origin
-                        : AuthSession.makeRedirectUri();
+                const isWeb =
+                    Platform.OS === "web" && typeof window !== "undefined";
+                const redirectTo = isWeb
+                    ? window.location.origin
+                    : AuthSession.makeRedirectUri();
 
                 const { data, error } = await supabase.auth.signInWithOAuth({
                     provider,
                     options: {
                         redirectTo,
-                        skipBrowserRedirect: Platform.OS !== "web",
+                        skipBrowserRedirect: !isWeb,
                     },
                 });
 
@@ -156,7 +151,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
                     throw new Error(error?.message ?? "Unable to start OAuth");
                 }
 
-                if (Platform.OS === "web") {
+                if (isWeb) {
                     return;
                 }
 
@@ -165,11 +160,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
                     redirectTo
                 );
 
-                if (result.type !== "success" || !result.url) {
-                    return;
+                if (result.type === "success" && result.url) {
+                    await completeAuthFromUrl(result.url);
                 }
-
-                await completeAuthFromUrl(result.url);
             } catch (err) {
                 setAuthError(
                     err instanceof Error
@@ -180,7 +173,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
                 setIsAuthenticating(false);
             }
         },
-        [completeAuthFromUrl]
+        []
     );
 
     const signOut = useCallback(async (): Promise<void> => {
@@ -191,19 +184,27 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
     }, []);
 
+    const value = useMemo<AuthContextValue>(
+        () => ({
+            session,
+            user: session?.user ?? null,
+            isInitializing,
+            isAuthenticating,
+            authError,
+            signInWithProvider,
+            signOut,
+        }),
+        [
+            session,
+            isInitializing,
+            isAuthenticating,
+            authError,
+            signInWithProvider,
+            signOut,
+        ]
+    );
+
     return (
-        <AuthContext.Provider
-            value={{
-                session,
-                user: session?.user ?? null,
-                isInitializing,
-                isAuthenticating,
-                authError,
-                signInWithProvider,
-                signOut,
-            }}
-        >
-            {children}
-        </AuthContext.Provider>
+        <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
     );
 }
